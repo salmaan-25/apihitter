@@ -1,0 +1,63 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Space+Grotesk:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #f7f4ef;
+  --card: #ffffff;
+  --ink: #141627;
+  --text-strong: #1b1d2f;
+  --text-muted: #5a5f75;
+  --shadow-soft: 0 20px 40px rgba(20, 22, 39, 0.08);
+  --shadow-strong: 0 30px 60px rgba(20, 22, 39, 0.18);
+  --mono: 'Space Grotesk', ui-monospace, SFMono-Regular, monospace;
+  --sans: 'Space Grotesk', 'Segoe UI', sans-serif;
+  --heading: 'DM Serif Display', 'Times New Roman', serif;
+  font: 16px/160% var(--sans);
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background: radial-gradient(circle at top, rgba(255, 159, 104, 0.25), transparent 45%),
+    radial-gradient(circle at 20% 20%, rgba(255, 107, 107, 0.18), transparent 35%),
+    var(--bg);
+}
+
+#root {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 12px;
+}
+
+h1,
+h2 {
+  font-family: var(--heading);
+  color: var(--text-strong);
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(2.4rem, 4vw, 3.8rem);
+  line-height: 1.05;
+}
+
+h2 {
+  font-size: 1.6rem;
+}
+
+p {
+  margin: 0;
+}
+
+button {
+  font-family: var(--sans);
+}

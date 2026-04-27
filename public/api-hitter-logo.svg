@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 520" fill="none">
+  <defs>
+    <linearGradient id="ringBlue" x1="100" y1="80" x2="330" y2="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9cd7ec"/>
+      <stop offset="1" stop-color="#2f93ba"/>
+    </linearGradient>
+    <linearGradient id="coreBlue" x1="140" y1="140" x2="290" y2="290" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2d99c6"/>
+      <stop offset="1" stop-color="#0f4d74"/>
+    </linearGradient>
+    <linearGradient id="arrowBlue" x1="62" y1="66" x2="238" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2ea7d9"/>
+      <stop offset="1" stop-color="#0e4f77"/>
+    </linearGradient>
+    <linearGradient id="arrowOrange" x1="180" y1="78" x2="285" y2="182" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffb357"/>
+      <stop offset="1" stop-color="#ff7c2f"/>
+    </linearGradient>
+    <linearGradient id="textBlue" x1="105" y1="338" x2="270" y2="508" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1275a5"/>
+      <stop offset="1" stop-color="#0c4f72"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="208" cy="188" r="108" stroke="url(#ringBlue)" stroke-width="14"/>
+  <path d="M102 154c26-20 64-34 108-34 38 0 72 11 98 28" stroke="#ff9a3f" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="208" cy="188" r="76" fill="url(#coreBlue)"/>
+
+  <path d="M154 143l29 26-25 27-29-26 25-27Z" fill="#e6f8ff"/>
+  <path d="M64 76l126 66-36 39L28 114l36-38Z" fill="url(#arrowBlue)"/>
+  <path d="M190 142l52-54 17 17-53 54-16-17Z" fill="url(#arrowOrange)"/>
+  <path d="M150 182l45-47 16 16-45 47-16-16Z" fill="#ffd8a8"/>
+
+  <path d="M182 170l16 14-30 32-16-14 30-32Z" fill="#ffffff"/>
+  <path d="M198 184l12 10-30 32-12-10 30-32Z" fill="#9de3ff"/>
+
+  <g fill="url(#textBlue)">
+    <path d="M119 334h16l48 120h-18l-11-28h-47l-11 28H78l41-120Zm-7 78h36l-18-48-18 48Z"/>
+    <path d="M197 366h15v12c8-9 18-14 30-14 21 0 35 14 35 38v52h-16v-50c0-16-9-25-22-25-13 0-26 10-26 30v45h-16v-86Z"/>
+    <path d="M284 366h16v86h-16v-86Z"/>
+    <path d="M313 431h17v21h-17v-21Z"/>
+  </g>
+  <path d="M104 470h226" stroke="#0f628e" stroke-width="4" stroke-linecap="round" opacity="0.2"/>
+</svg>

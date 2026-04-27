@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+	<defs>
+		<linearGradient id="ring" x1="20" y1="24" x2="102" y2="96" gradientUnits="userSpaceOnUse">
+			<stop offset="0" stop-color="#9cd7ec"/>
+			<stop offset="1" stop-color="#2f93ba"/>
+		</linearGradient>
+		<linearGradient id="core" x1="34" y1="34" x2="86" y2="86" gradientUnits="userSpaceOnUse">
+			<stop offset="0" stop-color="#2d99c6"/>
+			<stop offset="1" stop-color="#0f4d74"/>
+		</linearGradient>
+		<linearGradient id="arrowBlue" x1="10" y1="8" x2="60" y2="50" gradientUnits="userSpaceOnUse">
+			<stop offset="0" stop-color="#2ea7d9"/>
+			<stop offset="1" stop-color="#0e4f77"/>
+		</linearGradient>
+		<linearGradient id="arrowOrange" x1="56" y1="20" x2="86" y2="46" gradientUnits="userSpaceOnUse">
+			<stop offset="0" stop-color="#ffb357"/>
+			<stop offset="1" stop-color="#ff7c2f"/>
+		</linearGradient>
+	</defs>
+
+	<circle cx="60" cy="60" r="45" stroke="url(#ring)" stroke-width="6"/>
+	<path d="M22 45c12-9 27-14 43-14 15 0 28 4 39 11" stroke="#ff9a3f" stroke-width="5" stroke-linecap="round"/>
+	<circle cx="60" cy="60" r="31" fill="url(#core)"/>
+
+	<path d="M9 8 64 37l-16 18L-6 26 9 8Z" fill="url(#arrowBlue)"/>
+	<path d="M64 37 86 13l8 8-23 24-7-8Z" fill="url(#arrowOrange)"/>
+	<path d="M46 55 63 37l7 7-17 18-7-7Z" fill="#ffd8a8"/>
+</svg>
