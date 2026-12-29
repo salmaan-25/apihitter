@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import ApiOutlinedIcon from "@mui/icons-material/ApiOutlined";
 import AppBar from "@mui/material/AppBar";
 import Box from "@mui/material/Box";
 import Container from "@mui/material/Container";
@@ -39,21 +38,17 @@ const AppHeader = ({
         >
           <Stack direction="row" spacing={3} sx={{ alignItems: "center" }}>
             <Box
+              component="img"
+              src="/api-hitter-mark.png"
+              alt="API Hitter"
               sx={{
-                width: 36,
-                height: 36,
-                borderRadius: "6px",
-                bgcolor: "primary.main",
-                color: "primary.contrastText",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
+                width: 40,
+                height: 40,
+                objectFit: "contain",
                 flexShrink: 0,
+                display: "block",
               }}
-              aria-hidden="true"
-            >
-              <ApiOutlinedIcon sx={{ fontSize: 20 }} />
-            </Box>
+            />
 
             <Box>
               <Stack
