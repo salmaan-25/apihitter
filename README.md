@@ -25,7 +25,7 @@ It is designed for quick endpoint exploration with strong request controls, clea
 - React 19
 - TypeScript
 - Vite
-- CSS (custom design system with responsive layout)
+- Material UI (MUI) with custom IBM Plex design system theme
 
 ## Run Locally
 

@@ -1,70 +1,73 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { type Dispatch, type SetStateAction } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
+} from "react";
+import ArrowBackOutlinedIcon from "@mui/icons-material/ArrowBackOutlined";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import Container from "@mui/material/Container";
+import Grid from "@mui/material/Grid";
+import Stack from "@mui/material/Stack";
+import AppHeader from "../components/layout/AppHeader";
+import HistoryPanel from "../components/workspace/HistoryPanel";
+import RequestBar from "../components/workspace/RequestBar";
+import RequestBuilderPanel from "../components/workspace/RequestBuilderPanel";
+import ResponsePreviewPanel from "../components/workspace/ResponsePreviewPanel";
+import {
+  BODY_ENABLED_METHODS,
+  BODY_REQUIRED_METHODS,
+  DEFAULT_RESPONSE_LIMIT,
+  HISTORY_STORAGE_KEY,
+  MAX_HISTORY_ITEMS,
+} from "../constants/api";
 import useFetch from "../hooks/useFetch";
+import type {
+  AuthType,
+  HistoryItem,
+  HttpMethod,
+  KeyValueRow,
+  RequestTab,
+} from "../types/api";
+import {
+  buildAuthHeader,
+  buildBodyFromRows,
+  buildKeyValueMap,
+  clampLimit,
+  createEmptyRow,
+  createId,
+  normalizeRows,
+  sliceDisplayData,
+} from "../utils/request";
 
-const METHODS = ["GET", "POST", "PUT", "DELETE", "PATCH"] as const;
-const TABS = ["Params", "Headers", "Auth", "Body"] as const;
-const HISTORY_STORAGE_KEY = "api-hitter-history-v1";
-const BODY_ENABLED_METHODS = new Set<HttpMethod>([
-  "POST",
-  "PUT",
-  "PATCH",
-  "DELETE",
-]);
-const BODY_REQUIRED_METHODS = new Set<HttpMethod>(["POST", "PUT", "PATCH"]);
+interface WorkspacePageProps {
+  onBack: () => void;
+}
 
-const createId = () =>
-  typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-
-type HttpMethod = (typeof METHODS)[number];
-type ActiveTab = (typeof TABS)[number];
-
-type KeyValueRow = {
-  id: string;
-  key: string;
-  value: string;
-  enabled: boolean;
+const loadInitialHistory = (): HistoryItem[] => {
+  try {
+    const stored = localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!stored) return [];
+    const parsed = JSON.parse(stored) as HistoryItem[];
+    return Array.isArray(parsed) ? parsed.slice(0, MAX_HISTORY_ITEMS) : [];
+  } catch {
+    return [];
+  }
 };
 
-const createEmptyRow = (): KeyValueRow => ({
-  id: createId(),
-  key: "",
-  value: "",
-  enabled: true,
-});
-
-const normalizeRows = (rows: KeyValueRow[]) =>
-  rows.length ? rows.map((row) => ({ ...row })) : [createEmptyRow()];
-
-type AuthType = "none" | "bearer" | "basic";
-
-type HistoryItem = {
-  id: string;
-  url: string;
-  method: HttpMethod;
-  limit: number;
-  body: string;
-  bodyFields: KeyValueRow[];
-  params: KeyValueRow[];
-  headers: KeyValueRow[];
-  authType: AuthType;
-  bearerToken: string;
-  basicUser: string;
-  basicPass: string;
-  createdAt: string;
-};
-
-const WorkspacePage = () => {
+const WorkspacePage = ({ onBack }: WorkspacePageProps) => {
   const [inputUrl, setInputUrl] = useState("");
   const [activeUrl, setActiveUrl] = useState("");
-  const [limit, setLimit] = useState(5);
+  const [limit, setLimit] = useState(DEFAULT_RESPONSE_LIMIT);
   const [formError, setFormError] = useState<string | null>(null);
   const [method, setMethod] = useState<HttpMethod>("GET");
   const [deleteConfirmed, setDeleteConfirmed] = useState(false);
   const [body, setBody] = useState("");
-  const [activeTab, setActiveTab] = useState<ActiveTab>("Params");
+  const [activeTab, setActiveTab] = useState<RequestTab>("Params");
   const [bodyFields, setBodyFields] = useState<KeyValueRow[]>([
     createEmptyRow(),
   ]);
@@ -74,16 +77,7 @@ const WorkspacePage = () => {
   const [bearerToken, setBearerToken] = useState("");
   const [basicUser, setBasicUser] = useState("");
   const [basicPass, setBasicPass] = useState("");
-  const [history, setHistory] = useState<HistoryItem[]>(() => {
-    try {
-      const stored = localStorage.getItem(HISTORY_STORAGE_KEY);
-      if (!stored) return [];
-      const parsed = JSON.parse(stored) as HistoryItem[];
-      return Array.isArray(parsed) ? parsed.slice(0, 8) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [history, setHistory] = useState<HistoryItem[]>(loadInitialHistory);
   const [requestKey, setRequestKey] = useState(0);
 
   const methodAllowsBody = BODY_ENABLED_METHODS.has(method);
@@ -93,29 +87,12 @@ const WorkspacePage = () => {
     localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(history));
   }, [history]);
 
-  const authHeader = useMemo<Record<string, string>>(() => {
-    const header: Record<string, string> = {};
+  const authHeader = useMemo(
+    () => buildAuthHeader(authType, bearerToken, basicUser, basicPass),
+    [authType, bearerToken, basicUser, basicPass],
+  );
 
-    if (authType === "bearer" && bearerToken.trim()) {
-      header.Authorization = `Bearer ${bearerToken.trim()}`;
-      return header;
-    }
-
-    if (authType === "basic" && (basicUser.trim() || basicPass.trim())) {
-      const token = btoa(`${basicUser}:${basicPass}`);
-      header.Authorization = `Basic ${token}`;
-    }
-
-    return header;
-  }, [authType, bearerToken, basicUser, basicPass]);
-
-  const headersObject = useMemo(() => {
-    const selected = headers.filter((item) => item.enabled && item.key.trim());
-    return selected.reduce<Record<string, string>>((acc, item) => {
-      acc[item.key.trim()] = item.value;
-      return acc;
-    }, {});
-  }, [headers]);
+  const headersObject = useMemo(() => buildKeyValueMap(headers), [headers]);
 
   const requestOptions = useMemo(() => {
     const trimmedBody = body.trim();
@@ -135,26 +112,12 @@ const WorkspacePage = () => {
     requestOptions,
   );
 
-  const safeLimit = Math.max(1, Math.min(50, Math.floor(limit || 1)));
+  const safeLimit = clampLimit(limit);
 
-  const displayData = useMemo(() => {
-    if (data === null || data === undefined) return null;
-    if (Array.isArray(data)) return data.slice(0, safeLimit);
-    if (typeof data === "object") {
-      const record = data as Record<string, unknown>;
-      const arrayKey = ["data", "results", "items"].find((key) =>
-        Array.isArray(record[key]),
-      );
-      if (arrayKey) {
-        return {
-          ...record,
-          [arrayKey]: (record[arrayKey] as unknown[]).slice(0, safeLimit),
-        };
-      }
-      return record;
-    }
-    return data;
-  }, [data, safeLimit]);
+  const displayData = useMemo(
+    () => sliceDisplayData(data, safeLimit),
+    [data, safeLimit],
+  );
 
   const addRow = (setter: Dispatch<SetStateAction<KeyValueRow[]>>) => {
     setter((rows) => [...rows, createEmptyRow()]);
@@ -175,18 +138,6 @@ const WorkspacePage = () => {
     id: string,
   ) => {
     setter((rows) => rows.filter((row) => row.id !== id));
-  };
-
-  const buildBodyFromFields = () => {
-    const entries = bodyFields.filter(
-      (item) => item.enabled && item.key.trim(),
-    );
-    if (!entries.length) return "";
-    const payload = entries.reduce<Record<string, string>>((acc, item) => {
-      acc[item.key.trim()] = item.value;
-      return acc;
-    }, {});
-    return JSON.stringify(payload, null, 2);
   };
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -213,7 +164,7 @@ const WorkspacePage = () => {
     let resolvedBody = body;
 
     if (methodAllowsBody && !resolvedBody.trim()) {
-      const fieldBody = buildBodyFromFields();
+      const fieldBody = buildBodyFromRows(bodyFields);
       if (fieldBody) {
         resolvedBody = fieldBody;
         setBody(fieldBody);
@@ -248,6 +199,7 @@ const WorkspacePage = () => {
     const snapshotParams = params.map((item) => ({ ...item }));
     const snapshotHeaders = headers.map((item) => ({ ...item }));
     const snapshotBodyFields = bodyFields.map((item) => ({ ...item }));
+
     setHistory((items) => [
       {
         id: createId(),
@@ -264,7 +216,7 @@ const WorkspacePage = () => {
         basicPass,
         createdAt: new Date().toLocaleTimeString(),
       },
-      ...items.slice(0, 7),
+      ...items.slice(0, MAX_HISTORY_ITEMS - 1),
     ]);
   };
 
@@ -282,390 +234,148 @@ const WorkspacePage = () => {
     setBasicUser(item.basicUser);
     setBasicPass(item.basicPass);
     setDeleteConfirmed(false);
+    setFormError(null);
     setRequestKey((value) => value + 1);
   };
 
+  const statusText = loading ? "Fetching" : activeUrl ? "Ready" : "Idle";
+
   return (
-    <section className="workspace">
-      <div className="panel">
-        <div className="panel-header">
-          <div>
-            <p className="eyebrow">Control center</p>
-            <h2>API Hitter Workspace</h2>
-          </div>
-          <div className="status">
-            <span className={loading ? "pulse" : "idle"}></span>
-            {loading ? "Fetching" : activeUrl ? "Ready" : "Idle"}
-          </div>
-        </div>
-
-        <form className="api-form" onSubmit={handleSubmit}>
-          <label>
-            API URL
-            <input
-              type="url"
-              placeholder="https://jsonplaceholder.typicode.com/users"
-              value={inputUrl}
-              onChange={(event) => setInputUrl(event.target.value)}
-            />
-          </label>
-          <label>
-            Response count
-            <input
-              type="number"
-              min={1}
-              max={50}
-              value={limit}
-              onChange={(event) =>
-                setLimit(Number.parseInt(event.target.value, 10))
+    <Box
+      sx={{
+        minHeight: "100svh",
+        display: "flex",
+        flexDirection: "column",
+        bgcolor: "background.default",
+      }}
+    >
+      <AppHeader
+        title="API Hitter Workspace"
+        subtitle="Control center"
+        maxWidth="xl"
+        actions={
+          <>
+            <Chip
+              variant="outlined"
+              label={statusText}
+              icon={
+                <Box
+                  component="span"
+                  aria-hidden="true"
+                  sx={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: "50%",
+                    ml: "8px !important",
+                    mr: "-4px !important",
+                    bgcolor: loading ? "warning.main" : "success.main",
+                  }}
+                />
               }
+              sx={{ color: "text.primary" }}
             />
-          </label>
-          <label>
-            HTTP Method
-            <div className="method-row">
-              {METHODS.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  className={`method-pill ${method === item ? "active" : ""}`}
-                  onClick={() => setMethod(item)}
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
-          </label>
-          <button className="cta" type="submit" disabled={loading}>
-            {loading ? "Sending..." : "Send request"}
-          </button>
-        </form>
-
-        {method === "DELETE" && (
-          <label className="delete-check">
-            <input
-              type="checkbox"
-              checked={deleteConfirmed}
-              onChange={(event) => setDeleteConfirmed(event.target.checked)}
-            />
-            I understand this request can permanently remove data.
-          </label>
-        )}
-
-        <div className="tabs">
-          {TABS.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              className={`tab ${activeTab === tab ? "active" : ""}`}
-              onClick={() => setActiveTab(tab)}
+            <Button
+              variant="outlined"
+              startIcon={<ArrowBackOutlinedIcon sx={{ fontSize: 18 }} />}
+              onClick={onBack}
             >
-              {tab}
-            </button>
-          ))}
-        </div>
+              Back to welcome
+            </Button>
+          </>
+        }
+      />
 
-        {activeTab === "Params" && (
-          <div className="kv-grid">
-            {params.map((row) => (
-              <div className="kv-row" key={row.id}>
-                <input
-                  className="kv-check"
-                  type="checkbox"
-                  checked={row.enabled}
-                  onChange={(event) =>
-                    updateRow(setParams, row.id, {
-                      enabled: event.target.checked,
-                    })
-                  }
-                />
-                <input
-                  placeholder="key"
-                  value={row.key}
-                  onChange={(event) =>
-                    updateRow(setParams, row.id, { key: event.target.value })
-                  }
-                />
-                <input
-                  placeholder="value"
-                  value={row.value}
-                  onChange={(event) =>
-                    updateRow(setParams, row.id, { value: event.target.value })
-                  }
-                />
-                <button
-                  type="button"
-                  className="ghost"
-                  onClick={() => removeRow(setParams, row.id)}
-                >
-                  Remove
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              className="ghost"
-              onClick={() => addRow(setParams)}
-            >
-              Add param
-            </button>
-          </div>
-        )}
+      <Container
+        component="main"
+        maxWidth="xl"
+        sx={{
+          flex: 1,
+          px: { xs: 4, sm: 6 },
+          py: 6,
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
+        <Stack
+          component="form"
+          onSubmit={handleSubmit}
+          noValidate
+          spacing={4}
+          sx={{ flex: 1 }}
+        >
+          <RequestBar
+            method={method}
+            inputUrl={inputUrl}
+            limit={limit}
+            loading={loading}
+            deleteConfirmed={deleteConfirmed}
+            onMethodChange={setMethod}
+            onUrlChange={setInputUrl}
+            onLimitChange={setLimit}
+            onDeleteConfirmChange={setDeleteConfirmed}
+          />
 
-        {activeTab === "Headers" && (
-          <div className="kv-grid">
-            {headers.map((row) => (
-              <div className="kv-row" key={row.id}>
-                <input
-                  className="kv-check"
-                  type="checkbox"
-                  checked={row.enabled}
-                  onChange={(event) =>
-                    updateRow(setHeaders, row.id, {
-                      enabled: event.target.checked,
-                    })
-                  }
-                />
-                <input
-                  placeholder="Header"
-                  value={row.key}
-                  onChange={(event) =>
-                    updateRow(setHeaders, row.id, { key: event.target.value })
-                  }
-                />
-                <input
-                  placeholder="Value"
-                  value={row.value}
-                  onChange={(event) =>
-                    updateRow(setHeaders, row.id, { value: event.target.value })
-                  }
-                />
-                <button
-                  type="button"
-                  className="ghost"
-                  onClick={() => removeRow(setHeaders, row.id)}
-                >
-                  Remove
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              className="ghost"
-              onClick={() => addRow(setHeaders)}
-            >
-              Add header
-            </button>
-          </div>
-        )}
+          <Grid
+            container
+            spacing={4}
+            sx={{ flex: 1, alignItems: "stretch" }}
+          >
+            <Grid size={{ xs: 12, lg: 3 }}>
+              <HistoryPanel history={history} onSelect={applyHistory} />
+            </Grid>
 
-        {activeTab === "Auth" && (
-          <div className="auth-panel">
-            <label>
-              Auth Type
-              <select
-                value={authType}
-                onChange={(event) =>
-                  setAuthType(event.target.value as AuthType)
+            <Grid size={{ xs: 12, lg: 4 }}>
+              <RequestBuilderPanel
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                params={params}
+                headers={headers}
+                bodyFields={bodyFields}
+                onAddParam={() => addRow(setParams)}
+                onUpdateParam={(id, changes) => updateRow(setParams, id, changes)}
+                onRemoveParam={(id) => removeRow(setParams, id)}
+                onAddHeader={() => addRow(setHeaders)}
+                onUpdateHeader={(id, changes) =>
+                  updateRow(setHeaders, id, changes)
                 }
-              >
-                <option value="none">None</option>
-                <option value="bearer">Bearer Token</option>
-                <option value="basic">Basic Auth</option>
-              </select>
-            </label>
-            {authType === "bearer" && (
-              <label>
-                Token
-                <input
-                  placeholder="Bearer token"
-                  value={bearerToken}
-                  onChange={(event) => setBearerToken(event.target.value)}
-                />
-              </label>
-            )}
-            {authType === "basic" && (
-              <div className="auth-row">
-                <label>
-                  Username
-                  <input
-                    placeholder="username"
-                    value={basicUser}
-                    onChange={(event) => setBasicUser(event.target.value)}
-                  />
-                </label>
-                <label>
-                  Password
-                  <input
-                    type="password"
-                    placeholder="password"
-                    value={basicPass}
-                    onChange={(event) => setBasicPass(event.target.value)}
-                  />
-                </label>
-              </div>
-            )}
-          </div>
-        )}
-
-        {activeTab === "Body" && (
-          <div className="body-stack">
-            <label className="body-field">
-              JSON Body
-              <textarea
-                rows={6}
-                placeholder='{"name": "Jane"}'
-                value={body}
-                onChange={(event) => setBody(event.target.value)}
-                disabled={!methodAllowsBody}
+                onRemoveHeader={(id) => removeRow(setHeaders, id)}
+                onAddBodyField={() => addRow(setBodyFields)}
+                onUpdateBodyField={(id, changes) =>
+                  updateRow(setBodyFields, id, changes)
+                }
+                onRemoveBodyField={(id) => removeRow(setBodyFields, id)}
+                authType={authType}
+                bearerToken={bearerToken}
+                basicUser={basicUser}
+                basicPass={basicPass}
+                onAuthTypeChange={setAuthType}
+                onBearerTokenChange={setBearerToken}
+                onBasicUserChange={setBasicUser}
+                onBasicPassChange={setBasicPass}
+                method={method}
+                methodAllowsBody={methodAllowsBody}
+                body={body}
+                onBodyChange={setBody}
+                formError={formError}
+                error={error}
+                activeUrl={activeUrl}
+                safeLimit={safeLimit}
               />
-            </label>
-            {!methodAllowsBody && (
-              <p className="meta-value">
-                Body is disabled for {method}. Switch to POST, PUT, PATCH, or
-                DELETE.
-              </p>
-            )}
-            <div className="kv-grid">
-              {bodyFields.map((row) => (
-                <div className="kv-row" key={row.id}>
-                  <input
-                    className="kv-check"
-                    type="checkbox"
-                    checked={row.enabled}
-                    onChange={(event) =>
-                      updateRow(setBodyFields, row.id, {
-                        enabled: event.target.checked,
-                      })
-                    }
-                  />
-                  <input
-                    placeholder="field"
-                    value={row.key}
-                    onChange={(event) =>
-                      updateRow(setBodyFields, row.id, {
-                        key: event.target.value,
-                      })
-                    }
-                  />
-                  <input
-                    placeholder="value"
-                    value={row.value}
-                    onChange={(event) =>
-                      updateRow(setBodyFields, row.id, {
-                        value: event.target.value,
-                      })
-                    }
-                  />
-                  <button
-                    type="button"
-                    className="ghost"
-                    onClick={() => removeRow(setBodyFields, row.id)}
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))}
-              <button
-                type="button"
-                className="ghost"
-                onClick={() => addRow(setBodyFields)}
-                disabled={!methodAllowsBody}
-              >
-                Add body field
-              </button>
-            </div>
-          </div>
-        )}
+            </Grid>
 
-        {formError && <p className="form-error">{formError}</p>}
-        {error && <p className="form-error">{error}</p>}
-
-        <div className="panel-meta">
-          <div>
-            <p className="meta-title">Active endpoint</p>
-            <p className="meta-value">{activeUrl || "No endpoint yet"}</p>
-          </div>
-          <div>
-            <p className="meta-title">Request method</p>
-            <p className="meta-value">{method}</p>
-          </div>
-          <div>
-            <p className="meta-title">Response focus</p>
-            <p className="meta-value">First {safeLimit} items</p>
-          </div>
-        </div>
-
-        <div className="history">
-          <div className="history-header">
-            <p className="meta-title">History</p>
-            <span className="meta-value">{history.length} saved</span>
-          </div>
-          {history.length === 0 && (
-            <p className="history-empty">No history yet.</p>
-          )}
-          {history.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className="history-item"
-              onClick={() => applyHistory(item)}
-            >
-              <span className="history-method">{item.method}</span>
-              <span className="history-url">{item.url}</span>
-              <span className="history-time">{item.createdAt}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="result">
-        <div className="result-header">
-          <h2>Response preview</h2>
-          <div className="result-meta">
-            <span>
-              Status: {meta.status ?? "-"}
-              {meta.statusText ? ` ${meta.statusText}` : ""}
-            </span>
-            <span>Time: {meta.durationMs ? `${meta.durationMs} ms` : "-"}</span>
-            <span>
-              Size: {meta.sizeBytes ? `${meta.sizeBytes} bytes` : "-"}
-            </span>
-          </div>
-          <p>
-            {activeUrl
-              ? "Showing trimmed output for quick scanning."
-              : "Send a request to see results."}
-          </p>
-        </div>
-        <div className="code-card">
-          {loading && activeUrl && <p>Loading response...</p>}
-          {!loading && error && (
-            <p>
-              Request failed. Check URL, auth, body format, or CORS policy and
-              try again.
-            </p>
-          )}
-          {!loading && !error && displayData === null && (
-            <p>
-              {meta.status
-                ? "Request finished with an empty response body."
-                : "No data yet. Submit a URL to hit."}
-            </p>
-          )}
-          {!loading && displayData !== null && (
-            <pre>{JSON.stringify(displayData, null, 2)}</pre>
-          )}
-        </div>
-
-        {Object.keys(meta.responseHeaders).length > 0 && (
-          <div className="headers-card">
-            <p className="meta-title">Response headers</p>
-            <pre>{JSON.stringify(meta.responseHeaders, null, 2)}</pre>
-          </div>
-        )}
-      </div>
-    </section>
+            <Grid size={{ xs: 12, lg: 5 }}>
+              <ResponsePreviewPanel
+                activeUrl={activeUrl}
+                loading={loading}
+                error={error}
+                displayData={displayData}
+                meta={meta}
+              />
+            </Grid>
+          </Grid>
+        </Stack>
+      </Container>
+    </Box>
   );
 };
 
