@@ -1,35 +1,17 @@
 import { useState } from "react";
 import WelcomePage from "./pages/WelcomePage";
 import WorkspacePage from "./pages/WorkspacePage";
-import "./App.css";
+
+type AppView = "welcome" | "hitter";
 
 function App() {
-  const [view, setView] = useState<"welcome" | "hitter">("welcome");
+  const [view, setView] = useState<AppView>("welcome");
 
-  return (
-    <div className="app">
-      <header className="topbar">
-        <div className="brand-badge" aria-label="API Hitter">
-          <img
-            className="brand-mark"
-            src="/Gemini_Generated_Image_rldc4mrldc4mrldc.svg"
-            alt="API Hitter"
-          />
-        </div>
-        {view === "hitter" && (
-          <button className="ghost" onClick={() => setView("welcome")}>
-            Back to welcome
-          </button>
-        )}
-      </header>
+  if (view === "hitter") {
+    return <WorkspacePage onBack={() => setView("welcome")} />;
+  }
 
-      {view === "welcome" ? (
-        <WelcomePage onGetStarted={() => setView("hitter")} />
-      ) : (
-        <WorkspacePage />
-      )}
-    </div>
-  );
+  return <WelcomePage onGetStarted={() => setView("hitter")} />;
 }
 
 export default App;

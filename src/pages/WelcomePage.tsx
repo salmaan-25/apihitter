@@ -1,69 +1,91 @@
 import { useState } from "react";
+import ArrowForwardOutlinedIcon from "@mui/icons-material/ArrowForwardOutlined";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Container from "@mui/material/Container";
+import Grid from "@mui/material/Grid";
+import Stack from "@mui/material/Stack";
+import AppHeader from "../components/layout/AppHeader";
+import CapabilitiesStrip from "../components/welcome/CapabilitiesStrip";
+import HeroSection from "../components/welcome/HeroSection";
+import QuickStartCard from "../components/welcome/QuickStartCard";
+import TipsDialog from "../components/welcome/TipsDialog";
 
-const WelcomePage = ({ onGetStarted }: { onGetStarted: () => void }) => {
-  const [noteOpen, setNoteOpen] = useState(false);
+interface WelcomePageProps {
+  onGetStarted: () => void;
+}
+
+const WelcomePage = ({ onGetStarted }: WelcomePageProps) => {
+  const [tipsOpen, setTipsOpen] = useState(false);
+
+  const handleOpenTips = () => {
+    setTipsOpen(true);
+  };
 
   return (
-    <section className="welcome">
-      <div className="welcome-hero">
-        <div className={`note ${noteOpen ? "is-open" : ""}`}>
-          <div className="note-header">
-            <span className="note-pin" aria-hidden="true"></span>
-            <p className="note-title">Welcome note</p>
-          </div>
-          <p className="note-body">
-            Drop any API, pick how much you want back, and let API Hitter do the
-            rest. Built for fast experiments and clean JSON previews.
-          </p>
-          {noteOpen && (
-            <div className="note-tips">
-              <p>Tip 1: Paste a full URL with https://</p>
-              <p>Tip 2: Try arrays like /users or /posts</p>
-            </div>
-          )}
-          <button
-            className="note-toggle"
-            onClick={() => setNoteOpen((open) => !open)}
-          >
-            {noteOpen ? "Hide tips" : "Open tips"}
-          </button>
-        </div>
+    <Box
+      sx={{
+        minHeight: "100svh",
+        display: "flex",
+        flexDirection: "column",
+        bgcolor: "background.default",
+      }}
+    >
+      <AppHeader
+        title="API Hitter"
+        version="v2.0"
+        maxWidth="lg"
+        actions={
+          <>
+            <Button variant="outlined" onClick={handleOpenTips}>
+              Open tips
+            </Button>
+            <Button
+              variant="contained"
+              color="primary"
+              endIcon={<ArrowForwardOutlinedIcon sx={{ fontSize: 18 }} />}
+              onClick={onGetStarted}
+            >
+              Open workspace
+            </Button>
+          </>
+        }
+      />
 
-        <div className="hero-copy">
-          <p className="eyebrow">Interactive playground</p>
-          <h1>Hit APIs with style and control.</h1>
-          <p className="hero-text">
-            Give it a URL, set a response size, and preview clean results
-            instantly. Your data stays front and center.
-          </p>
-          <div className="hero-actions">
-            <button className="cta" onClick={onGetStarted}>
-              Get started
-            </button>
-            <button className="ghost" onClick={() => setNoteOpen(true)}>
-              Read the note
-            </button>
-          </div>
-          <div className="hero-meta">
-            <span>Live JSON preview</span>
-            <span>Simple controls</span>
-            <span>Zero setup</span>
-          </div>
-        </div>
-      </div>
+      <Box
+        component="main"
+        sx={{
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "center",
+        }}
+      >
+        <Container maxWidth="lg" sx={{ px: { xs: 4, sm: 6 }, py: 8 }}>
+          <Stack spacing={8}>
+            <Grid container spacing={6} sx={{ alignItems: "center" }}>
+              <Grid size={{ xs: 12, lg: 5 }}>
+                <QuickStartCard onOpenTips={handleOpenTips} />
+              </Grid>
+              <Grid size={{ xs: 12, lg: 7 }}>
+                <HeroSection
+                  onGetStarted={onGetStarted}
+                  onShowTips={handleOpenTips}
+                />
+              </Grid>
+            </Grid>
 
-      <div className="welcome-footer">
-        <div>
-          <h2>What you can do</h2>
-          <p>Test endpoints, see smaller payloads, and move faster.</p>
-        </div>
-        <div className="pill-row">
-          <span>REST APIs</span>
-          <span>Public data</span>
-          <span>Mock servers</span>
-        </div>
-      </div>
-    </section>
+            <CapabilitiesStrip />
+          </Stack>
+        </Container>
+      </Box>
+
+      <TipsDialog
+        open={tipsOpen}
+        onClose={() => setTipsOpen(false)}
+        onOpenWorkspace={onGetStarted}
+      />
+    </Box>
   );
 };
 
